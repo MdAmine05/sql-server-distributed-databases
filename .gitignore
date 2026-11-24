@@ -1,0 +1,16 @@
+# Installateurs et images disque (trop gros, pas du travail personnel)
+*.iso
+*.rpm
+*.zip
+*.exe
+*.msi
+*.vbox-extpack
+# Visual Studio / SSIS
+.vs/
+bin/
+obj/
+*.user
+# Fichiers generes ou sensibles
+Data1.txt
+*.pfx
+.env

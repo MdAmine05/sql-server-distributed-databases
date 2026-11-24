@@ -1,0 +1,9 @@
+Execute dans : fenetre "DB2 CLP" (Db2 Command Window - Administrator) sur le portable
+Etape 9 : base BD2 et table Table3
+
+db2 create database BD2
+db2 connect to BD2
+db2 "create table Table3 (num int, lib varchar(20))"
+db2 "insert into Table3 values (1,'Livre'),(2,'Stylo'),(3,'Cahier')"
+db2 "grant select on table amine.Table3 to user db2admin"
+db2 "select * from Table3"
