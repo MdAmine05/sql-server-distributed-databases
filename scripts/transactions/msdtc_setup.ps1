@@ -1,5 +1,5 @@
 # Execute sur : portable ET SRV-AD (PowerShell en administrateur)
-# Etape 15 : configurer MSDTC (acces reseau DTC + pare-feu)
+# Configurer MSDTC (acces reseau DTC + pare-feu)
 Set-DtcNetworkSetting -DtcName Local -AuthenticationLevel NoAuth `
   -InboundTransactionsEnabled $true -OutboundTransactionsEnabled $true `
   -RemoteClientAccessEnabled $true -RemoteAdministrationAccessEnabled $false -Confirm:$false

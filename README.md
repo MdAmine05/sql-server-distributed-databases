@@ -1,6 +1,6 @@
-<h1 align="center">Bases de données distribuées avec SQL Server</h1>
-<p align="center"><b>Projet final : Administration des bases de données distribuées et clusters Big Data</b><br>
-Master Sécurité Informatique et Big Data · FST Tanger · Université Abdelmalek Essaâdi</p>
+<h1 align="center">Plateforme de bases de données distribuées et hétérogènes</h1>
+<p align="center"><b>SQL Server · Oracle · Db2 · PostgreSQL</b><br>
+Intégration de données, fédération de requêtes, transactions distribuées et réplication</p>
 <p align="center">
 <img src="https://img.shields.io/badge/SQL%20Server-2025-CC2927?logo=microsoftsqlserver&logoColor=white" alt="SQL Server 2025">
 <img src="https://img.shields.io/badge/Oracle-26ai%20Free-F80000?logo=oracle&logoColor=white" alt="Oracle 26ai Free">
@@ -10,50 +10,51 @@ Master Sécurité Informatique et Big Data · FST Tanger · Université Abdelmal
 <img src="https://img.shields.io/badge/VirtualBox-7.2.22-183A61?logo=virtualbox&logoColor=white" alt="VirtualBox">
 </p>
 
-> **Auteur :** BAZZA Mohamed Amine · **Encadrant :** Prof. C. El Amrani
+> **Auteur :** BAZZA Mohamed Amine
 
 ---
 
 ## 📚 Sommaire
-1. [Objectif du projet](#-objectif-du-projet)
+1. [Contexte et objectifs](#-contexte-et-objectifs)
 2. [Architecture](#-architecture)
-3. [Logiciels et versions](#-logiciels-et-versions)
-4. [Étapes 1 à 5 : Windows Server, Active Directory, SQL Server](#étapes-1-à-5--windows-server-active-directory-sql-server)
-5. [Étapes 6 et 7 : client Windows 10](#étapes-6-et-7--client-windows-10)
-6. [Étapes 8 à 10 : Oracle, Db2, outils du portable](#étapes-8-à-10--oracle-db2-outils-du-portable)
-7. [Étape 11 : package SSIS](#étape-11--package-ssis-package1)
-8. [Étape 12 : job SQL Server Agent et e-mail](#étape-12--job-sql-server-agent-job1-et-database-mail)
-9. [Étape 13 : serveurs liés](#étape-13--serveurs-liés)
-10. [Étape 14 : vue partitionnée distribuée](#étape-14--vue-partitionnée-distribuée)
-11. [Étape 15 : MSDTC et transaction distribuée](#étape-15--msdtc-et-transaction-distribuée)
-12. [Étape 16 : réplication transactionnelle](#étape-16--réplication-transactionnelle)
-13. [Problèmes rencontrés et solutions](#-problèmes-rencontrés-et-solutions)
-14. [Structure du dépôt](#-structure-du-dépôt)
+3. [Stack technique](#-stack-technique)
+4. [Réalisations](#-réalisations)
+   - [Identité et contrôle d'accès](#1-identité-et-contrôle-daccès)
+   - [Sources de données hétérogènes](#2-sources-de-données-hétérogènes)
+   - [Intégration de données (ETL)](#3-intégration-de-données-etl-avec-ssis)
+   - [Automatisation et supervision](#4-automatisation-et-supervision)
+   - [Fédération de requêtes](#5-fédération-de-requêtes-serveurs-liés)
+   - [Partitionnement horizontal](#6-partitionnement-horizontal-distribué)
+   - [Transactions distribuées](#7-transactions-distribuées-msdtc)
+   - [Réplication transactionnelle](#8-réplication-transactionnelle)
+5. [Décisions techniques](#-décisions-techniques)
+6. [Incidents et résolutions](#-incidents-et-résolutions)
+7. [Limites et pistes d'amélioration](#-limites-et-pistes-damélioration)
+8. [Structure du dépôt et déploiement](#-structure-du-dépôt-et-déploiement)
 
 ---
 
-## 🎯 Objectif du projet
-Construire un petit **système de bases de données distribuées** : plusieurs serveurs et plusieurs SGBD (SQL Server, Oracle, Db2, PostgreSQL) qui communiquent entre eux, puis y appliquer des mécanismes d'administration :
+## 🎯 Contexte et objectifs
+Dans la plupart des systèmes d'information, les données vivent dans **plusieurs SGBD de technologies différentes**. Ce projet met en place un environnement de référence qui répond aux besoins courants d'un tel paysage : centraliser les données, les interroger ensemble, les répartir sur plusieurs serveurs, garantir la cohérence des modifications multi-serveurs et les répliquer automatiquement.
 
-| Besoin | Outil utilisé |
-|---|---|
-| Rassembler des données de sources différentes | **SSIS** (package1) |
-| Automatiser et être prévenu | **SQL Server Agent** + **Database Mail** |
-| Interroger plusieurs serveurs dans une seule requête | **Serveurs liés** (linked servers) |
-| Répartir une table sur deux serveurs | **Vue partitionnée distribuée** |
-| Modifier plusieurs serveurs de façon fiable | **MSDTC** (transaction distribuée) |
-| Copier automatiquement les changements | **Réplication transactionnelle** |
-
-Le domaine Active Directory porte le nom de famille (`bazza.local`) et l'identifiant de connexion est le prénom (`amine`), comme demandé dans le sujet.
+| Besoin | Solution mise en œuvre | Pourquoi |
+|---|---|---|
+| Authentifier et contrôler l'accès de façon centralisée | **Active Directory** + logins Windows SQL Server | Une seule source d'identité, droits attribués par rôle |
+| Consolider des données issues de sources hétérogènes | **SSIS** (ETL) | Chargement reproductible vers plusieurs cibles (SGBD et fichier) |
+| Exécuter les chargements sans intervention et être alerté | **SQL Server Agent** + **Database Mail** | Exécution planifiée, notification à chaque fin de traitement |
+| Interroger plusieurs serveurs dans une seule requête | **Serveurs liés** | Accès SQL unifié sans copie préalable des données |
+| Répartir une grande table sur plusieurs serveurs | **Vue partitionnée distribuée** | Montée en charge horizontale, transparente pour les applications |
+| Garantir la cohérence d'une modification touchant plusieurs serveurs | **MSDTC** (validation en deux phases) | Tout est validé partout, ou rien n'est modifié |
+| Maintenir une copie à jour d'une table | **Réplication transactionnelle** | Propagation quasi temps réel des changements |
 
 ## 🏗️ Architecture
-Tout tourne sur un seul ordinateur portable (**HpVictus**, Windows 11) avec VirtualBox. Les machines communiquent par un réseau privé *host-only* `192.168.56.0/24`.
+L'environnement complet est hébergé sur un poste de travail (**HpVictus**, Windows 11) avec VirtualBox. Les machines communiquent via un réseau privé *host-only* `192.168.56.0/24`.
 
 ```mermaid
 flowchart LR
-  subgraph P["💻 Portable HpVictus : 192.168.56.1 (Windows 11)"]
+  subgraph P["💻 Poste hôte HpVictus : 192.168.56.1 (Windows 11)"]
     SS["SQL Server 2025<br/>BD3 · BD5 · Clients2"]
-    SSIS["Visual Studio + SSIS<br/>package1"]
+    SSIS["Visual Studio + SSIS<br/>package ETL"]
     DB2["Db2 12.1.5<br/>BD2 · Table3"]
     PG["PostgreSQL 18<br/>bd4"]
   end
@@ -72,23 +73,31 @@ flowchart LR
   AD -- "réplication transactionnelle" --> SS
 ```
 
-| Machine | Adresse IP | Rôle | Système |
+| Machine | IP | Rôle | Système |
 |---|---|---|---|
-| HpVictus (portable) | 192.168.56.1 | SQL Server, Db2, PostgreSQL, Visual Studio/SSIS | Windows 11 |
+| HpVictus (hôte) | 192.168.56.1 | SQL Server, Db2, PostgreSQL, Visual Studio / SSIS | Windows 11 |
 | SRV-AD | 192.168.56.10 | Contrôleur de domaine + SQL Server | Windows Server 2025 |
 | CLIENT-W10 | 192.168.56.20 | Poste client du domaine | Windows 10 (22H2) |
 | ora-srv | 192.168.56.30 | Oracle Database Free | Oracle Linux 9.8 |
 
-> **Le portable n'est pas dans le domaine.** Il ne peut donc pas utiliser l'authentification Windows pour joindre SQL Server sur SRV-AD. Solution : mode mixte activé sur SRV-AD et compte SQL en lecture seule `ssis_user`, utilisé par SSIS, les serveurs liés et la réplication.
+**Répartition des données**
 
-## 🧰 Logiciels et versions
-| Logiciel | Version |
+| Source | SGBD | Machine | Destinations de l'ETL |
+|---|---|---|---|
+| `Table1` (base `BD1`) | SQL Server | SRV-AD | `BD3` (SQL Server), `bd4` (PostgreSQL), `Data1.txt` |
+| `Table2` (schéma `AMINE`) | Oracle | ora-srv | idem |
+| `Table3` (base `BD2`) | Db2 | hôte | idem |
+
+> **L'hôte n'appartient pas au domaine.** L'authentification Windows vers SRV-AD n'est donc pas disponible depuis cette machine. Le mode mixte est activé sur SRV-AD et un compte SQL en lecture seule, `ssis_user`, est utilisé par SSIS et les serveurs liés (principe du moindre privilège).
+
+## 🧰 Stack technique
+| Composant | Version |
 |---|---|
 | VirtualBox | 7.2.22 (avec Extension Pack) |
 | Windows Server | 2025, évaluation 180 jours (build 26100) |
 | Windows 10 | 22H2 |
 | Oracle Linux | 9.8 |
-| SQL Server | 2025 Developer (Standard Developer) : 17.0.1000.7 sur SRV-AD, 17.0.1155.3 sur le portable |
+| SQL Server | 2025 Developer (Standard Developer) : 17.0.1000.7 sur SRV-AD, 17.0.1155.3 sur l'hôte |
 | Visual Studio Community | 2026 + extension SSIS Projects |
 | Oracle Database | Oracle AI Database 26ai Free (23.26.3) |
 | Pilote Oracle pour SSIS | ODAC 19c (19.32) |
@@ -97,21 +106,27 @@ flowchart LR
 
 ---
 
-## Étapes 1 à 5 : Windows Server, Active Directory, SQL Server
-**Concept.** *Active Directory* est l'annuaire central d'un domaine Windows : il gère les comptes et l'authentification (Kerberos). Un *login Windows* dans SQL Server relie un compte du domaine à l'accès au serveur. Le rôle `dbcreator` donne le droit de créer des bases.
+## 🧩 Réalisations
 
-**Ce qui a été fait.** Windows Server dans une VM, rôle AD DS (domaine `bazza.local`), utilisateur `amine`, SQL Server Developer en authentification Windows, puis login `BAZZA\amine` avec le rôle `dbcreator`.
+### 1. Identité et contrôle d'accès
+**Objectif.** Centraliser l'authentification et donner à chaque utilisateur uniquement les droits dont il a besoin.
 
-<p align="center"><img src="screenshots/01_Step1_WinServer_ServerManager.png" alt="Étape 1 : Windows Server (WinServer-BAZZA)" width="600"><br><em>Étape 1 : Windows Server (WinServer-BAZZA)</em></p>
+**Pourquoi.** Un annuaire unique (Active Directory, Kerberos) évite de multiplier les comptes locaux. Un *login Windows* SQL Server relie le compte du domaine à l'instance, et le rôle `dbcreator` accorde la création de bases sans donner les droits d'administrateur.
 
-<p align="center"><img src="screenshots/02_Step2_AD_user_amine.png" alt="Étape 2 : domaine bazza.local et utilisateur Amine" width="550"><br><em>Étape 2 : domaine bazza.local et utilisateur Amine</em></p>
+**Mise en œuvre.** Domaine `bazza.local` sur SRV-AD (AD DS), utilisateur `amine`, login `BAZZA\amine` avec le rôle `dbcreator`. Le poste client Windows 10 rejoint le domaine en utilisant SRV-AD comme **serveur DNS** (condition nécessaire pour résoudre le domaine), puis `BD1` et `Table1` sont créées depuis ce client.
+
+**Validation.** `whoami` renvoie `bazza\amine` sur le client ; `IS_SRVROLEMEMBER('dbcreator', ...)` renvoie `1`.
+
+<p align="center"><img src="screenshots/identity-windows-server-manager.png" alt="Serveur Windows (Server Manager)" width="600"><br><em>Serveur Windows (Server Manager)</em></p>
+
+<p align="center"><img src="screenshots/identity-ad-domain-user.png" alt="Domaine bazza.local et utilisateur du domaine" width="550"><br><em>Domaine bazza.local et utilisateur du domaine</em></p>
 
 <details>
-<summary>📄 <code>scripts/02_active_directory.ps1</code></summary>
+<summary>📄 <code>scripts/identity/active_directory.ps1</code></summary>
 
 ```powershell
 # Execute sur : SRV-AD (PowerShell en administrateur)
-# Etape 2 : creer le domaine bazza.local puis l'utilisateur amine
+# Creer le domaine bazza.local puis l'utilisateur amine
 Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
 Install-ADDSForest -DomainName "bazza.local" -DomainNetbiosName "BAZZA"
 
@@ -127,11 +142,11 @@ Get-ADUser amine | Select Name, Enabled
 </details>
 
 <details>
-<summary>📄 <code>scripts/03-05_sql_login.sql</code></summary>
+<summary>📄 <code>scripts/identity/sql_server_logins.sql</code></summary>
 
 ```sql
 -- Execute sur : SRV-AD (SSMS)
--- Etapes 4 et 5 : acces a SQL Server et droit de creer des bases
+-- Acces a SQL Server et droit de creer des bases
 CREATE LOGIN [BAZZA\amine] FROM WINDOWS;
 ALTER SERVER ROLE dbcreator ADD MEMBER [BAZZA\amine];
 
@@ -142,23 +157,29 @@ SELECT IS_SRVROLEMEMBER('dbcreator', N'BAZZA\amine');   -- 1
 
 </details>
 
+<p align="center"><img src="screenshots/identity-sql-login-dbcreator.png" alt="Login Windows avec le rôle dbcreator sur SRV-AD" width="700"><br><em>Login Windows avec le rôle dbcreator sur SRV-AD</em></p>
 
-<p align="center"><img src="screenshots/03_Steps3-5_SQL_login_amine_dbcreator.png" alt="Étapes 3 à 5 : login BAZZA\amine avec dbcreator sur SRV-AD" width="700"><br><em>Étapes 3 à 5 : login BAZZA\amine avec dbcreator sur SRV-AD</em></p>
+<p align="center"><img src="screenshots/identity-client-domain-join.png" alt="Poste client intégré au domaine (whoami : bazza\amine)" width="700"><br><em>Poste client intégré au domaine (whoami : bazza\amine)</em></p>
 
 
-## Étapes 6 et 7 : client Windows 10
-**Concept.** Pour rejoindre un domaine, un poste doit utiliser le serveur AD comme **serveur DNS** : c'est lui qui sait retrouver `bazza.local`. Ensuite, l'utilisateur du domaine se connecte avec `bazza\amine`.
+### 2. Sources de données hétérogènes
+**Objectif.** Disposer de trois sources sur trois technologies différentes.
 
-**Ce qui a été fait.** Windows 10 joint au domaine (DNS = `192.168.56.10`), connexion avec `amine`, puis, depuis SSMS sur le client, création de `BD1` et `Table1` sur SRV-AD.
+**Pourquoi.** Un paysage réel mélange les SGBD. Chaque source a son pilote et ses particularités (OLE DB pour Oracle, ODBC pour Db2 et PostgreSQL), ce qui valide l'intégration dans des conditions réalistes.
 
-<p align="center"><img src="screenshots/04_Step7_Client_domain_join_amine.png" alt="Client Windows 10 dans le domaine (whoami : bazza\amine)" width="700"><br><em>Client Windows 10 dans le domaine (whoami : bazza\amine)</em></p>
+**Mise en œuvre.**
+- `Table1` : SQL Server, base `BD1` sur SRV-AD (créée depuis le client du domaine).
+- `Table2` : Oracle Free sur Oracle Linux (port 1521 ouvert, service `FREEPDB1`), utilisateur `amine` avec quota sur `USERS`.
+- `Table3` : Db2 sur l'hôte, base `BD2`.
+
+**Validation.** `SELECT * FROM ...` sur chaque source (3 lignes chacune).
 
 <details>
-<summary>📄 <code>scripts/07_client_BD1_Table1.sql</code></summary>
+<summary>📄 <code>scripts/sources/sqlserver_bd1_table1.sql</code></summary>
 
 ```sql
 -- Execute sur : CLIENT-W10 (SSMS, connecte a SRV-AD, compte BAZZA\amine)
--- Etape 7 : base BD1 et table Table1
+-- Base BD1 et table Table1
 CREATE DATABASE BD1;
 GO
 USE BD1;
@@ -169,20 +190,14 @@ SELECT * FROM Table1;
 
 </details>
 
-<p align="center"><img src="screenshots/05_Step7_SSMS_client_BD1_Table1.png" alt="Création de BD1 / Table1 depuis le client" width="700"><br><em>Création de BD1 / Table1 depuis le client</em></p>
-
-
-## Étapes 8 à 10 : Oracle, Db2, outils du portable
-**Concept.** Trois SGBD différents hébergent chacun une table source : **Table1** (SQL Server), **Table2** (Oracle) et **Table3** (Db2). Le portable reçoit SQL Server, PostgreSQL, Visual Studio/SSIS et les pilotes (ODBC, OLE DB) pour joindre tout le monde.
-
-**Ce qui a été fait.** Oracle Free sous Oracle Linux (port 1521 ouvert) avec l'utilisateur `amine` et `Table2` ; Db2 sur le portable avec `BD2` et `Table3` ; bases de destination `BD3` (SQL Server) et `bd4` (PostgreSQL) ; mode mixte sur SRV-AD avec le compte `ssis_user`.
+<p align="center"><img src="screenshots/sources-sqlserver-bd1-table1.png" alt="Table1 sur SQL Server (BD1)" width="700"><br><em>Table1 sur SQL Server (BD1)</em></p>
 
 <details>
-<summary>📄 <code>scripts/08_oracle_Table2.sql</code></summary>
+<summary>📄 <code>scripts/sources/oracle_table2.sql</code></summary>
 
 ```sql
 -- Execute sur : VM Oracle (PuTTY -> su - oracle -> sqlplus / as sysdba, puis ALTER SESSION SET CONTAINER = FREEPDB1)
--- Etape 8 : utilisateur amine et table Table2
+-- Utilisateur amine et table Table2
 CREATE USER amine IDENTIFIED BY "<mot_de_passe>";
 GRANT CONNECT, RESOURCE TO amine;
 ALTER USER amine QUOTA UNLIMITED ON USERS;
@@ -198,14 +213,14 @@ SELECT * FROM Table2;
 
 </details>
 
-<p align="center"><img src="screenshots/06_Step8_Oracle_VM_Table2.png" alt="Oracle : base et Table2" width="650"><br><em>Oracle : base et Table2</em></p>
+<p align="center"><img src="screenshots/sources-oracle-table2.png" alt="Table2 sur Oracle" width="650"><br><em>Table2 sur Oracle</em></p>
 
 <details>
-<summary>📄 <code>scripts/09_db2_Table3.txt</code></summary>
+<summary>📄 <code>scripts/sources/db2_table3.txt</code></summary>
 
 ```text
 Execute dans : fenetre "DB2 CLP" (Db2 Command Window - Administrator) sur le portable
-Etape 9 : base BD2 et table Table3
+Base BD2 et table Table3
 
 db2 create database BD2
 db2 connect to BD2
@@ -217,14 +232,33 @@ db2 "select * from Table3"
 
 </details>
 
-<p align="center"><img src="screenshots/07_Step9_Db2_BD2_Table3.png" alt="Db2 : BD2 et Table3" width="650"><br><em>Db2 : BD2 et Table3</em></p>
+<p align="center"><img src="screenshots/sources-db2-table3.png" alt="Table3 sur Db2 (BD2)" width="650"><br><em>Table3 sur Db2 (BD2)</em></p>
+
+
+### 3. Intégration de données (ETL) avec SSIS
+**Objectif.** Charger les trois sources vers trois cibles : une base SQL Server (`BD3`), une base PostgreSQL (`bd4`) et un fichier plat (`Data1.txt`).
+
+**Pourquoi.** SSIS sépare l'**orchestration** (Control Flow : ordre et conditions d'exécution des tâches) du **mouvement de données** (Data Flow : source → transformation → destinations). Un composant *Multicast* envoie le même flux à plusieurs destinations en une seule lecture de la source.
+
+**Mise en œuvre.**
+```
+Vider BD3 → Vider BD4 → DFT Table1 → DFT Table2 → DFT Table3
+```
+Dans chaque Data Flow : **source → (Data Conversion pour Oracle et Db2) → Multicast → 3 destinations** (OLE DB `BD3`, ODBC `bd4`, fichier plat).
+- **Idempotence :** deux tâches `TRUNCATE` vident les cibles avant chaque chargement, ce qui permet de relancer le package sans créer de doublons.
+- **Contraintes de précédence vertes :** une tâche ne démarre que si la précédente a réussi.
+- **Fichier plat :** la première destination écrase le fichier, les suivantes ajoutent. Résultat : 9 lignes, deux colonnes.
+- **Sécurité :** niveau de protection `EncryptSensitiveWithPassword` pour les mots de passe du projet.
+- **Connectivité :** source SQL Server en authentification SQL (`ssis_user`) car l'hôte est hors domaine ; Oracle par OLE DB avec l'alias `ORCL_VM` ; Db2 et PostgreSQL par ODBC. Visual Studio doit être lancé **en administrateur** pour la connexion Db2.
+
+**Validation.** Après deux exécutions successives, chaque cible contient exactement 3 lignes par table source.
 
 <details>
-<summary>📄 <code>scripts/10a_laptop_BD3.sql</code></summary>
+<summary>📄 <code>scripts/destinations/sqlserver_bd3.sql</code></summary>
 
 ```sql
 -- Execute sur : portable HpVictus (SSMS)
--- Etape 10 : base BD3 avec une table de destination par table source
+-- Base BD3 avec une table de destination par table source
 CREATE DATABASE BD3;
 GO
 USE BD3;
@@ -236,11 +270,11 @@ CREATE TABLE Table3_Db2       (num INT PRIMARY KEY, lib     VARCHAR(20));
 </details>
 
 <details>
-<summary>📄 <code>scripts/10b_postgres_bd4.sql</code></summary>
+<summary>📄 <code>scripts/destinations/postgres_bd4.sql</code></summary>
 
 ```sql
 -- Execute dans : psql (SQL Shell) sur le portable
--- Etape 10 : base bd4 avec une table de destination par table source
+-- Base bd4 avec une table de destination par table source
 CREATE DATABASE bd4;
 \c bd4
 CREATE TABLE table1_sqlserver (id  INT PRIMARY KEY, nom     VARCHAR(20));
@@ -251,7 +285,7 @@ CREATE TABLE table3_db2       (num INT PRIMARY KEY, lib     VARCHAR(20));
 </details>
 
 <details>
-<summary>📄 <code>scripts/10c_srvad_mode_mixte.sql</code></summary>
+<summary>📄 <code>scripts/destinations/sqlserver_mixed_mode.sql</code></summary>
 
 ```sql
 -- Execute sur : SRV-AD (SSMS)
@@ -269,31 +303,11 @@ ALTER ROLE db_datareader ADD MEMBER ssis_user;
 
 </details>
 
-<p align="center"><img src="screenshots/08_Step10_Host_SQLServer_instance.png" alt="Instance SQL Server du portable" width="700"><br><em>Instance SQL Server du portable</em></p>
-
-<p align="center"><img src="screenshots/09_Step10_Host_services_tools_sql_server.png" alt="Services SQL Server, Agent et SSIS" width="700"><br><em>Services SQL Server, Agent et SSIS</em></p>
-
-
-## Étape 11 : package SSIS (`package1`)
-**Concept.** *SSIS* est l'outil d'**ETL** (extraire, transformer, charger) de SQL Server. Un package contient un **Control Flow** (l'ordre des tâches, reliées par des flèches vertes = « si la précédente a réussi ») et des **Data Flows** (le détail d'une copie : source → transformation → destinations).
-
-**Ce qui a été fait.** `package1` lit `Table1`, `Table2` et `Table3`, puis écrit chacune dans `BD3` (SQL Server), `bd4` (PostgreSQL) et le fichier `Data1.txt` (9 lignes, deux colonnes).
-
-```
-Vider BD3 → Vider BD4 → DFT Table1 → DFT Table2 → DFT Table3
-```
-Dans chaque Data Flow : **source → (Data Conversion pour Oracle et Db2) → Multicast → 3 destinations** (OLE DB `BD3`, ODBC `bd4`, fichier plat).
-
-- **Sans doublons :** deux tâches `TRUNCATE` vident les destinations avant chaque chargement. On peut relancer le package autant de fois que l'on veut.
-- **Connexion du portable à SQL Server sur Windows Server :** le portable est hors domaine, donc la source utilise l'authentification SQL (`ssis_user`) sur `192.168.56.10`.
-- Oracle : fournisseur OLE DB + alias `ORCL_VM` ; Db2 et PostgreSQL : ODBC. Visual Studio doit être lancé **en administrateur** pour Db2.
-- Mots de passe du projet protégés par `EncryptSensitiveWithPassword`.
-
 <details>
-<summary>📄 <code>scripts/11_ssis_vider_destinations.sql</code></summary>
+<summary>📄 <code>scripts/etl/truncate_destinations.sql</code></summary>
 
 ```sql
--- Etape 11 : taches "Execute SQL" placées AVANT les flux de donnees de package1
+-- Taches "Execute SQL" placées AVANT les flux de donnees de package1
 -- => le package peut etre relance sans creer de doublons.
 
 -- Tache "Vider BD3" (SQL Server du portable)
@@ -315,26 +329,32 @@ ALTER ROLE db_ddladmin   ADD MEMBER [NT AUTHORITY\SYSTEM];   -- necessaire pour 
 
 </details>
 
-<p align="center"><img src="screenshots/13_Step11_package1_ControlFlow_green.png" alt="Control Flow : vidage des tables, puis trois flux de données" width="750"><br><em>Control Flow : vidage des tables, puis trois flux de données</em></p>
+<p align="center"><img src="screenshots/destinations-sqlserver-services.png" alt="Services SQL Server, Agent et SSIS sur l'hôte" width="700"><br><em>Services SQL Server, Agent et SSIS sur l'hôte</em></p>
 
-<p align="center"><img src="screenshots/15_Step11_package1_DataFlow2.png" alt="Data Flow de Table2 : conversion, Multicast, trois destinations" width="650"><br><em>Data Flow de Table2 : conversion, Multicast, trois destinations</em></p>
+<p align="center"><img src="screenshots/etl-control-flow.png" alt="Control Flow : vidage des cibles puis trois flux de données" width="750"><br><em>Control Flow : vidage des cibles puis trois flux de données</em></p>
 
-<p align="center"><img src="screenshots/17_Step11_package1_results_2runs.png" alt="Deux exécutions : 3 lignes par table, pas de doublons" width="750"><br><em>Deux exécutions : 3 lignes par table, pas de doublons</em></p>
+<p align="center"><img src="screenshots/etl-data-flow-table2.png" alt="Data Flow de Table2 : conversion, Multicast, trois destinations" width="650"><br><em>Data Flow de Table2 : conversion, Multicast, trois destinations</em></p>
+
+<p align="center"><img src="screenshots/etl-results-two-runs.png" alt="Résultat après deux exécutions : 3 lignes par table, aucun doublon" width="750"><br><em>Résultat après deux exécutions : 3 lignes par table, aucun doublon</em></p>
 
 
-## Étape 12 : job SQL Server Agent (`job1`) et Database Mail
-**Concept.** **SQL Server Agent** est le planificateur de SQL Server. **Database Mail** envoie des e-mails depuis SQL Server, et un **opérateur** est le destinataire des alertes.
+### 4. Automatisation et supervision
+**Objectif.** Exécuter le package ETL automatiquement et être prévenu par e-mail à chaque exécution.
 
-**Ce qui a été fait.** `job1` lance `package1.dtsx` (étape de type SSIS). Planning **toutes les heures**, testé d'abord **toutes les 10 secondes**. Database Mail (profil `profile1`, compte Gmail) et l'opérateur `AdminDBA` envoient un e-mail à la fin de chaque exécution.
+**Pourquoi.** **SQL Server Agent** est le planificateur natif : il exécute un package SSIS comme étape de job, sans machine ni session ouverte. **Database Mail** envoie les notifications et un **opérateur** (`AdminDBA`) désigne le destinataire, ce qui évite de surveiller les jobs à la main.
 
-> Pendant le test à 10 s, une exécution dure environ 10 s et l'Agent ne relance pas un job qui tourne déjà : en pratique, une exécution a lieu environ toutes les 20 s.
+**Mise en œuvre.** `job1` lance le package (étape de type SSIS, `/DECRYPT` pour le mot de passe du projet), planifié **toutes les heures**. Il a d'abord été validé avec un planning **toutes les 10 secondes**. Profil Database Mail `profile1` (compte Gmail avec mot de passe d'application) et notification à l'opérateur `AdminDBA` à la fin du job.
+
+**Validation.** Historique du job en succès (`run_status = 1`) et e-mail reçu à chaque exécution.
+
+> Pendant le test à 10 s, une exécution dure environ 10 s et l'Agent ne relance pas un job déjà en cours : en pratique, une exécution a lieu environ toutes les 20 s.
 
 <details>
-<summary>📄 <code>scripts/12_job1.sql</code></summary>
+<summary>📄 <code>scripts/automation/job_etl.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS)
--- Etape 12 : job1 lance package1, envoie un mail a l'operateur AdminDBA
+-- Job1 lance package1, envoie un mail a l'operateur AdminDBA
 USE msdb;
 GO
 EXEC dbo.sp_add_job @job_name = N'job1', @enabled = 1,
@@ -370,7 +390,7 @@ WHERE j.name = N'job1' AND h.step_id = 0 ORDER BY h.instance_id DESC;   -- run_s
 </details>
 
 <details>
-<summary>📄 <code>scripts/12_database_mail_test.sql</code></summary>
+<summary>📄 <code>scripts/automation/database_mail_test.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS)
@@ -385,26 +405,30 @@ FROM msdb.dbo.sysmail_allitems ORDER BY send_request_date DESC;     -- sent_stat
 
 </details>
 
-<p align="center"><img src="screenshots/18_Step12_job1_success.png" alt="Exécution de job1 : succès" width="700"><br><em>Exécution de job1 : succès</em></p>
+<p align="center"><img src="screenshots/automation-job-success.png" alt="Exécution du job : succès" width="700"><br><em>Exécution du job : succès</em></p>
 
-<p align="center"><img src="screenshots/21_Step12_job1_schedule_10s.png" alt="Test à 10 secondes" width="700"><br><em>Test à 10 secondes</em></p>
+<p align="center"><img src="screenshots/automation-schedule-10s-test.png" alt="Planning de validation : toutes les 10 secondes" width="700"><br><em>Planning de validation : toutes les 10 secondes</em></p>
 
-<p align="center"><img src="screenshots/22_Step12_job1_email.png" alt="E-mail reçu à la fin de job1" width="600"><br><em>E-mail reçu à la fin de job1</em></p>
+<p align="center"><img src="screenshots/automation-email-notification.png" alt="Notification e-mail reçue à la fin du job" width="600"><br><em>Notification e-mail reçue à la fin du job</em></p>
 
-<p align="center"><img src="screenshots/23_Step12_job1_schedule_hourly.png" alt="Planning définitif : toutes les heures" width="700"><br><em>Planning définitif : toutes les heures</em></p>
+<p align="center"><img src="screenshots/automation-schedule-hourly.png" alt="Planning définitif : toutes les heures" width="700"><br><em>Planning définitif : toutes les heures</em></p>
 
 
-## Étape 13 : serveurs liés
-**Concept.** Un **serveur lié** permet à SQL Server d'interroger un autre serveur comme une table locale. Deux façons : le nom en **quatre parties** (`serveur.base.schéma.table`, SQL Server décide) ou `OPENQUERY` (le serveur distant exécute toute la requête).
+### 5. Fédération de requêtes (serveurs liés)
+**Objectif.** Interroger SQL Server et Oracle dans une seule requête, sans copier les données.
 
-**Ce qui a été fait.** `SRV_AD` (SQL Server de Windows Server) et `ORA_VM` (Oracle). Interrogation directe de `Table1` et `Table2` depuis le portable, puis requête **combinée** (jointure SQL Server + Oracle).
+**Pourquoi.** Un **serveur lié** expose un SGBD distant comme s'il était local. Deux modes d'accès existent : le nom en **quatre parties** (`serveur.base.schéma.table`, l'optimiseur SQL Server décide où exécuter chaque partie) et `OPENQUERY` (la requête complète est exécutée côté distant, utile pour filtrer à la source).
+
+**Mise en œuvre.** `SRV_AD` (SQL Server de SRV-AD, fournisseur MSOLEDBSQL, compte `ssis_user`) et `ORA_VM` (Oracle, fournisseur OraOLEDB.Oracle, alias `ORCL_VM`). Requêtes directes sur `Table1` et `Table2`, puis **requête combinée** (jointure entre les deux SGBD).
+
+**Validation.** Les deux tables sont lisibles depuis l'hôte, et la jointure renvoie les lignes attendues.
 
 <details>
-<summary>📄 <code>scripts/13_linked_servers.sql</code></summary>
+<summary>📄 <code>scripts/federation/linked_servers.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS)
--- Etape 13 : deux serveurs lies, requetes directes et requete combinee
+-- Deux serveurs lies, requetes directes et requete combinee
 USE master;
 GO
 -- 1) Serveur lie vers le SQL Server de Windows Server
@@ -442,29 +466,30 @@ ORDER BY t1.id;
 
 </details>
 
-<p align="center"><img src="screenshots/25_Step13_linkedserver_SRV_AD.png" alt="Interrogation de Table1 via SRV_AD" width="700"><br><em>Interrogation de Table1 via SRV_AD</em></p>
+<p align="center"><img src="screenshots/federation-linked-server-srv-ad.png" alt="Interrogation de Table1 via SRV_AD" width="700"><br><em>Interrogation de Table1 via SRV_AD</em></p>
 
-<p align="center"><img src="screenshots/26_Step13_linkedserver_ORA_VM.png" alt="Interrogation de Table2 via ORA_VM" width="700"><br><em>Interrogation de Table2 via ORA_VM</em></p>
+<p align="center"><img src="screenshots/federation-linked-server-oracle.png" alt="Interrogation de Table2 via ORA_VM" width="700"><br><em>Interrogation de Table2 via ORA_VM</em></p>
 
-<p align="center"><img src="screenshots/27_Step13_requete_combinee.png" alt="Requête combinée SQL Server / Oracle" width="700"><br><em>Requête combinée SQL Server / Oracle</em></p>
+<p align="center"><img src="screenshots/federation-combined-query.png" alt="Requête combinée SQL Server / Oracle" width="700"><br><em>Requête combinée SQL Server / Oracle</em></p>
 
 
-## Étape 14 : vue partitionnée distribuée
-**Concept.** Le **partitionnement horizontal** répartit les lignes d'une même table sur plusieurs serveurs. Une contrainte `CHECK` définit la plage de chaque partition, et une vue (`UNION ALL`) reconstitue la table complète.
+### 6. Partitionnement horizontal distribué
+**Objectif.** Répartir les lignes d'une même table logique sur deux serveurs.
 
-**Ce qui a été fait.** `Clients1` (IdClient 1 à 1000) sur SRV-AD, `Clients2` (1001 à 2000) sur le portable, vue `VueClients`. Le `SELECT` fonctionne, et le plan d'exécution montre que seule la partition utile est interrogée.
+**Pourquoi.** Le partitionnement horizontal répartit la charge et le volume. Une contrainte `CHECK` définit la plage de chaque partition ; une vue `UNION ALL` (`VueClients`) reconstitue la table complète pour les applications, qui n'ont pas à connaître la répartition.
 
-### ⚠️ Limite d'édition : la version Enterprise est nécessaire
-Une vue partitionnée distribuée n'est **modifiable directement qu'avec les fonctions de l'édition Enterprise** : le moteur route alors chaque ligne vers le bon serveur. Nos deux serveurs sont en **Standard Developer** : un `INSERT` dans la vue donne l'**erreur 4451**.
+**Mise en œuvre.** `Clients1` (`IdClient` 1 à 1000) sur SRV-AD, `Clients2` (1001 à 2000) sur l'hôte, vue `VueClients` sur l'hôte. Le plan d'exécution montre que seule la partition concernée est interrogée lorsque le filtre porte sur la clé de partition.
 
-**Solution :** un déclencheur `INSTEAD OF INSERT` qui envoie chaque ligne vers la bonne table selon son identifiant (1 à 1000 → SRV-AD, 1001 à 2000 → portable) et refuse les identifiants hors plage. Le résultat est le même pour l'utilisateur, mais le routage est fait par notre code et non par le moteur.
+**Limite et contournement.** Une vue partitionnée distribuée n'est **modifiable directement qu'avec les fonctions de l'édition Enterprise**. Les deux serveurs étant en **Standard Developer**, un `INSERT` dans la vue produit l'**erreur 4451**. Un déclencheur `INSTEAD OF INSERT` assure donc le routage : chaque ligne part vers la bonne table selon son identifiant, et les identifiants hors plage sont refusés (`THROW 50010`). Le comportement vu de l'utilisateur est identique ; le routage est assuré par le code et non par le moteur.
+
+**Validation.** `SELECT` sur la vue (lignes des deux serveurs) et insertions via la vue : chaque ligne arrive dans la table correspondant à son identifiant.
 
 <details>
-<summary>📄 <code>scripts/14a_clients1_srvad.sql</code></summary>
+<summary>📄 <code>scripts/partitioning/clients_partition1_srvad.sql</code></summary>
 
 ```sql
 -- Execute sur : SRV-AD (SSMS), base BD1
--- Etape 14 : partition 1 (identifiants 1 a 1000)
+-- Partition 1 (identifiants 1 a 1000)
 USE BD1;
 CREATE TABLE dbo.Clients1 (
   IdClient INT          NOT NULL,
@@ -479,11 +504,11 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON dbo.Clients1 TO ssis_user;
 </details>
 
 <details>
-<summary>📄 <code>scripts/14b_clients2_vue_laptop.sql</code></summary>
+<summary>📄 <code>scripts/partitioning/clients_partition2_and_view.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS), base BD3
--- Etape 14 : partition 2 (1001 a 2000), vue distribuee et insertion a travers la vue
+-- Partition 2 (1001 a 2000), vue distribuee et insertion a travers la vue
 USE BD3;
 CREATE TABLE dbo.Clients2 (
   IdClient INT          NOT NULL,
@@ -521,24 +546,30 @@ SELECT * FROM dbo.VueClients ORDER BY IdClient;
 
 </details>
 
-<p align="center"><img src="screenshots/29_Step14_VueClients_select.png" alt="Lecture de VueClients" width="700"><br><em>Lecture de VueClients</em></p>
+<p align="center"><img src="screenshots/partitioning-view-select.png" alt="Lecture de VueClients" width="700"><br><em>Lecture de VueClients</em></p>
 
-<p align="center"><img src="screenshots/34_Step14_edition_Standard.png" alt="Édition des deux serveurs : Standard Developer" width="700"><br><em>Édition des deux serveurs : Standard Developer</em></p>
+<p align="center"><img src="screenshots/partitioning-edition-standard.png" alt="Édition des deux serveurs : Standard Developer" width="700"><br><em>Édition des deux serveurs : Standard Developer</em></p>
 
-<p align="center"><img src="screenshots/35_Step14_insert_via_view.png" alt="Insertion via la vue : chaque ligne arrive dans la bonne table" width="750"><br><em>Insertion via la vue : chaque ligne arrive dans la bonne table</em></p>
+<p align="center"><img src="screenshots/partitioning-insert-via-view.png" alt="Insertion via la vue : chaque ligne arrive dans la bonne table" width="750"><br><em>Insertion via la vue : chaque ligne arrive dans la bonne table</em></p>
 
 
-## Étape 15 : MSDTC et transaction distribuée
-**Concept.** Une **transaction** réussit en entier ou échoue en entier (atomicité). **MSDTC** (Distributed Transaction Coordinator) étend cela à plusieurs serveurs avec la **validation en deux phases** : chaque serveur confirme qu'il est prêt, puis le coordinateur donne l'ordre de valider, ou d'annuler partout.
+### 7. Transactions distribuées (MSDTC)
+**Objectif.** Modifier deux serveurs dans une même transaction : tout est validé, ou rien.
 
-**Ce qui a été fait.** MSDTC configuré sur le portable et sur SRV-AD (accès réseau DTC + pare-feu). **Test A** : insertions validées sur les deux serveurs. **Test B** : erreur volontaire (clé primaire en double) → **aucune** des insertions n'existe, ni sur SRV-AD ni sur le portable.
+**Pourquoi.** Une transaction locale ne protège qu'un serveur. **MSDTC** (Distributed Transaction Coordinator) applique la **validation en deux phases** : chaque serveur confirme d'abord qu'il est prêt, puis le coordinateur ordonne la validation ou l'annulation partout. C'est ce qui garantit l'atomicité entre serveurs.
+
+**Mise en œuvre.** MSDTC configuré sur l'hôte et sur SRV-AD (accès réseau DTC et règles de pare-feu), puis `BEGIN DISTRIBUTED TRANSACTION` avec `SET XACT_ABORT ON`.
+
+**Validation.**
+- **Cas nominal :** insertions sur SRV-AD et sur l'hôte, validées ensemble.
+- **Cas d'erreur :** une clé primaire en double volontaire fait échouer la transaction : **aucune** des insertions n'existe, ni sur SRV-AD ni sur l'hôte.
 
 <details>
-<summary>📄 <code>scripts/15a_msdtc.ps1</code></summary>
+<summary>📄 <code>scripts/transactions/msdtc_setup.ps1</code></summary>
 
 ```powershell
 # Execute sur : portable ET SRV-AD (PowerShell en administrateur)
-# Etape 15 : configurer MSDTC (acces reseau DTC + pare-feu)
+# Configurer MSDTC (acces reseau DTC + pare-feu)
 Set-DtcNetworkSetting -DtcName Local -AuthenticationLevel NoAuth `
   -InboundTransactionsEnabled $true -OutboundTransactionsEnabled $true `
   -RemoteClientAccessEnabled $true -RemoteAdministrationAccessEnabled $false -Confirm:$false
@@ -553,7 +584,7 @@ Get-DtcNetworkSetting -DtcName Local | Select InboundTransactionsEnabled, Outbou
 </details>
 
 <details>
-<summary>📄 <code>scripts/15b_transaction_distribuee.sql</code></summary>
+<summary>📄 <code>scripts/transactions/distributed_transaction.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS), base BD3
@@ -586,22 +617,26 @@ SELECT * FROM dbo.Clients2            WHERE IdClient = 1006;   -- 0 ligne
 
 </details>
 
-<p align="center"><img src="screenshots/36_Step15_DTC_commit.png" alt="Test A : validation sur les deux serveurs" width="700"><br><em>Test A : validation sur les deux serveurs</em></p>
+<p align="center"><img src="screenshots/transactions-commit.png" alt="Cas nominal : validation sur les deux serveurs" width="700"><br><em>Cas nominal : validation sur les deux serveurs</em></p>
 
-<p align="center"><img src="screenshots/37_Step15_DTC_rollback.png" alt="Test B : erreur, annulation sur les deux serveurs" width="700"><br><em>Test B : erreur, annulation sur les deux serveurs</em></p>
+<p align="center"><img src="screenshots/transactions-rollback.png" alt="Cas d'erreur : annulation sur les deux serveurs" width="700"><br><em>Cas d'erreur : annulation sur les deux serveurs</em></p>
 
 
-## Étape 16 : réplication transactionnelle
-**Concept.** La **réplication** copie automatiquement des données d'un serveur à un autre. Trois rôles : l'**éditeur** (la source), le **distributeur** (qui transmet) et l'**abonné** (la copie). En mode *transactionnel*, une copie initiale (**snapshot**) est faite au départ, puis seuls les changements (`INSERT`, `UPDATE`, `DELETE`) sont envoyés, presque en temps réel. Trois agents travaillent : instantané, lecture du journal, distribution. Une clé primaire est obligatoire.
+### 8. Réplication transactionnelle
+**Objectif.** Maintenir sur l'hôte une copie à jour de `Table1` (SRV-AD).
 
-**Ce qui a été fait.** Éditeur : `BD1` sur SRV-AD (aussi distributeur), publication `Pub_Table1` (article `Table1`). Abonné : `BD5` sur le portable (abonnement *push* avec `repl_user`). Une insertion et une modification sur SRV-AD sont apparues dans `BD5` en quelques secondes.
+**Pourquoi.** La réplication copie automatiquement les données d'un serveur à un autre. En mode **transactionnel**, un **snapshot** initial est suivi de l'envoi des seuls changements (`INSERT`, `UPDATE`, `DELETE`) presque en temps réel, ce qui limite le trafic et le délai par rapport à une réplication par instantanés répétés. Trois rôles : **éditeur** (la source), **distributeur** (qui transmet) et **abonné** (la copie). Trois agents travaillent : instantané, lecture du journal, distribution. Une clé primaire est obligatoire sur l'article répliqué.
+
+**Mise en œuvre.** Éditeur et distributeur : `BD1` sur SRV-AD, publication `Pub_Table1` (article `Table1`). Abonné : `BD5` sur l'hôte, abonnement *push* avec le compte `repl_user`. Le dossier `ReplData` a nécessité un droit d'écriture pour le compte de l'Agent.
+
+**Validation.** Une insertion et une modification effectuées sur SRV-AD apparaissent dans `BD5` en quelques secondes.
 
 <details>
-<summary>📄 <code>scripts/16a_prepa_portable_BD5.sql</code></summary>
+<summary>📄 <code>scripts/replication/subscriber_prepare.sql</code></summary>
 
 ```sql
 -- Execute sur : portable (SSMS)
--- Etape 16 : base d'abonne BD5 et compte pour l'agent de distribution
+-- Base d'abonne BD5 et compte pour l'agent de distribution
 CREATE DATABASE BD5;
 GO
 CREATE LOGIN repl_user WITH PASSWORD = '<mot_de_passe>', CHECK_POLICY = OFF;
@@ -613,7 +648,7 @@ ALTER ROLE db_owner ADD MEMBER repl_user;
 </details>
 
 <details>
-<summary>📄 <code>scripts/16b_prepa_srvad.ps1</code></summary>
+<summary>📄 <code>scripts/replication/publisher_prepare.ps1</code></summary>
 
 ```powershell
 # Execute sur : SRV-AD (PowerShell en administrateur)
@@ -627,11 +662,11 @@ icacls "C:\Program Files\Microsoft SQL Server\MSSQL17.MSSQLSERVER\MSSQL\ReplData
 </details>
 
 <details>
-<summary>📄 <code>scripts/16c_replication_transactionnelle.sql</code></summary>
+<summary>📄 <code>scripts/replication/transactional_replication.sql</code></summary>
 
 ```sql
 -- Execute sur : SRV-AD (SSMS)
--- Etape 16 : replication transactionnelle de Table1 (BD1, editeur) vers BD5 (portable, abonne)
+-- Replication transactionnelle de Table1 (BD1, editeur) vers BD5 (portable, abonne)
 
 -- 1) Distributeur (SRV-AD est son propre distributeur)
 USE master;
@@ -667,7 +702,7 @@ EXEC sp_addpushsubscription_agent @publication = N'Pub_Table1', @subscriber = N'
 </details>
 
 <details>
-<summary>📄 <code>scripts/16d_replication_test.sql</code></summary>
+<summary>📄 <code>scripts/replication/replication_test.sql</code></summary>
 
 ```sql
 -- 1) Execute sur : SRV-AD (SSMS) -- modifications sur l'editeur
@@ -682,51 +717,74 @@ SELECT * FROM SRV_AD.BD1.dbo.Table1 EXCEPT SELECT * FROM BD5.dbo.Table1;   -- 0 
 
 </details>
 
-<p align="center"><img src="screenshots/38_Step16_distributor_configured.png" alt="Distributeur configuré" width="700"><br><em>Distributeur configuré</em></p>
+<p align="center"><img src="screenshots/replication-distributor.png" alt="Distributeur configuré" width="700"><br><em>Distributeur configuré</em></p>
 
-<p align="center"><img src="screenshots/39_Step16_publication_created.png" alt="Publication Pub_Table1" width="700"><br><em>Publication Pub_Table1</em></p>
+<p align="center"><img src="screenshots/replication-publication.png" alt="Publication Pub_Table1" width="700"><br><em>Publication Pub_Table1</em></p>
 
-<p align="center"><img src="screenshots/40_Step16_subscription_BD5.png" alt="Abonnement vers BD5" width="700"><br><em>Abonnement vers BD5</em></p>
+<p align="center"><img src="screenshots/replication-subscription.png" alt="Abonnement vers BD5" width="700"><br><em>Abonnement vers BD5</em></p>
 
-<p align="center"><img src="screenshots/41_Step16_publisher_changes.png" alt="Modifications sur l'éditeur (SRV-AD, BD1)" width="600"><br><em>Modifications sur l'éditeur (SRV-AD, BD1)</em></p>
+<p align="center"><img src="screenshots/replication-publisher-changes.png" alt="Modifications sur l'éditeur (SRV-AD, BD1)" width="600"><br><em>Modifications sur l'éditeur (SRV-AD, BD1)</em></p>
 
-<p align="center"><img src="screenshots/42_Step16_subscriber_propagation.png" alt="Mêmes données sur l'abonné (portable, BD5)" width="600"><br><em>Mêmes données sur l'abonné (portable, BD5)</em></p>
+<p align="center"><img src="screenshots/replication-subscriber-propagation.png" alt="Données identiques sur l'abonné (hôte, BD5)" width="600"><br><em>Données identiques sur l'abonné (hôte, BD5)</em></p>
 
-<p align="center"><img src="screenshots/43_Final_VirtualBox_VMs.png" alt="VirtualBox : les machines virtuelles du projet" width="750"><br><em>VirtualBox : les machines virtuelles du projet</em></p>
+<p align="center"><img src="screenshots/infrastructure-virtualbox-vms.png" alt="Machines virtuelles de l'environnement" width="750"><br><em>Machines virtuelles de l'environnement</em></p>
 
-
-## 🛠️ Problèmes rencontrés et solutions
-| Problème | Cause | Solution |
-|---|---|---|
-| `job1` échoue : *OLE DB Service Components 0x8007007E* (Oracle) | Le service SQL Server Agent a gardé l'ancien `PATH` de son démarrage | `Restart-Service SQLSERVERAGENT` |
-| Serveur lié Oracle : erreur **7302** | Le service SQL Server avait aussi l'ancien `PATH` | `Restart-Service MSSQLSERVER -Force`, puis démarrer l'Agent |
-| Db2 dans SSIS : connexion refusée | Visual Studio non élevé : Db2 Windows refuse les administrateurs locaux filtrés | Lancer Visual Studio **en administrateur** |
-| `INSERT` dans la vue : erreur **4451** | Vue distribuée modifiable = édition Enterprise ; serveurs en Standard Developer | Déclencheur `INSTEAD OF INSERT` |
-| Snapshot Agent : *Access to the path ...\ReplData is denied* | `NT Service\SQLSERVERAGENT` sans droit d'écriture | `icacls ... /grant "NT Service\SQLSERVERAGENT:(OI)(CI)M"` puis relancer l'instantané |
-| Portable hors domaine | Pas d'authentification Windows vers SRV-AD | Mode mixte + compte SQL `ssis_user` (lecture seule) |
-
-## 📁 Structure du dépôt
-```
-.
-├── README.md                 ← ce document
-├── .gitignore
-├── scripts/                  ← tous les scripts, un fichier par étape
-│   ├── 02_active_directory.ps1
-│   ├── 03-05_sql_login.sql
-│   ├── 07_client_BD1_Table1.sql
-│   ├── 08_oracle_Table2.sql
-│   ├── 09_db2_Table3.txt
-│   ├── 10a/10b/10c_...       (BD3, bd4, mode mixte)
-│   ├── 11_ssis_vider_destinations.sql
-│   ├── 12_job1.sql, 12_database_mail_test.sql
-│   ├── 13_linked_servers.sql
-│   ├── 14a_/14b_...          (Clients1, Clients2, vue, déclencheur)
-│   ├── 15a_msdtc.ps1, 15b_transaction_distribuee.sql
-│   └── 16a_ ... 16d_...      (réplication)
-└── screenshots/              ← captures des machines et des SGBD
-```
-
-> 🔒 Les mots de passe sont remplacés par `<mot_de_passe>` dans tous les scripts. Le projet SSIS (`package1.dtsx`) n'est pas inclus : ses mots de passe sont chiffrés avec le niveau de protection `EncryptSensitiveWithPassword`.
 
 ---
-<p align="center">Projet réalisé par <b>BAZZA Mohamed Amine</b> · FST Tanger · 2026</p>
+
+## 🧭 Décisions techniques
+| Décision | Alternatives écartées | Raison |
+|---|---|---|
+| Mode mixte + compte SQL `ssis_user` en lecture seule | Intégrer l'hôte au domaine | L'hôte est un poste de travail personnel ; un compte dédié et limité à la lecture réduit la surface d'exposition |
+| Idempotence de l'ETL par `TRUNCATE` avant chargement | Détection des doublons à l'insertion | Plus simple et plus rapide pour des volumes modestes ; relance sans risque |
+| `Multicast` dans le Data Flow | Une lecture de la source par destination | Une seule lecture de la source pour trois destinations |
+| Déclencheur `INSTEAD OF INSERT` sur la vue distribuée | Passer en édition Enterprise | Fonctionne en Standard Developer ; routage explicite et contrôle des plages |
+| Réplication **transactionnelle** | Réplication par instantanés | Seuls les changements circulent, avec un délai de quelques secondes |
+| Abonnement *push* avec compte dédié `repl_user` | Compte administrateur | Droits limités à l'agent de distribution |
+| `EncryptSensitiveWithPassword` sur le package | Stockage en clair des mots de passe | Aucun secret lisible dans le fichier `.dtsx` |
+
+## 🛠️ Incidents et résolutions
+| Symptôme | Cause | Résolution |
+|---|---|---|
+| Job : *OLE DB Service Components 0x8007007E* (Oracle) | Le service SQL Server Agent a gardé l'ancien `PATH` de son démarrage | `Restart-Service SQLSERVERAGENT` |
+| Serveur lié Oracle : erreur **7302** | Le service SQL Server avait aussi l'ancien `PATH` | `Restart-Service MSSQLSERVER -Force`, puis démarrer l'Agent |
+| Db2 dans SSIS : connexion refusée | Visual Studio non élevé : Db2 Windows refuse les administrateurs locaux filtrés | Lancer Visual Studio **en administrateur** |
+| `INSERT` dans la vue : erreur **4451** | Vue distribuée modifiable = fonctions Enterprise ; serveurs en Standard Developer | Déclencheur `INSTEAD OF INSERT` |
+| Snapshot Agent : *Access to the path ...\ReplData is denied* | `NT Service\SQLSERVERAGENT` sans droit d'écriture | `icacls ... /grant "NT Service\SQLSERVERAGENT:(OI)(CI)M"` puis relancer l'instantané |
+| Hôte hors domaine : pas d'authentification Windows | Pas d'appartenance au domaine | Mode mixte + `ssis_user` (lecture seule) |
+| `CM_Db2` hors ligne dans SSIS | Visual Studio non élevé / mode *Work Offline* actif | Relancer en administrateur et décocher *Work Offline* |
+
+## 🚧 Limites et pistes d'amélioration
+- **Édition.** Les serveurs sont en *Standard Developer* (usage non productif). En production, l'édition Enterprise permettrait la vue partitionnée distribuée modifiable nativement, sans déclencheur.
+- **Comptes de service.** Utiliser des comptes de service gérés (gMSA) pour SQL Server, l'Agent et la réplication plutôt que des comptes nominatifs.
+- **Secrets.** Remplacer les mots de passe dans les scripts par un coffre-fort de secrets et stocker les paramètres du package hors du `.dtsx` (variables d'environnement ou catalogue SSIS).
+- **Supervision.** Ajouter des alertes sur l'échec du job et des agents de réplication, en plus de la notification de fin.
+- **Déploiement.** Passer par le catalogue SSIS (`SSISDB`) et un pipeline CI/CD plutôt qu'un package lancé depuis un fichier.
+- **Transport sécurisé.** Chiffrer les connexions (TLS) entre les serveurs liés, la réplication et les clients.
+- **Haute disponibilité.** Ajouter Always On ou la journalisation pour réduire le risque de point unique de défaillance.
+
+## 📁 Structure du dépôt et déploiement
+```
+.
+├── README.md
+├── .gitignore
+├── scripts/
+│   ├── identity/        active_directory.ps1, sql_server_logins.sql
+│   ├── sources/         sqlserver_bd1_table1.sql, oracle_table2.sql, db2_table3.txt
+│   ├── destinations/    sqlserver_bd3.sql, postgres_bd4.sql, sqlserver_mixed_mode.sql
+│   ├── etl/             truncate_destinations.sql
+│   ├── automation/      job_etl.sql, database_mail_test.sql
+│   ├── federation/      linked_servers.sql
+│   ├── partitioning/    clients_partition1_srvad.sql, clients_partition2_and_view.sql
+│   ├── transactions/    msdtc_setup.ps1, distributed_transaction.sql
+│   └── replication/     subscriber_prepare.sql, publisher_prepare.ps1,
+│                        transactional_replication.sql, replication_test.sql
+└── screenshots/         captures de validation (préfixées par composant)
+```
+
+**Ordre de déploiement recommandé.** Les composants dépendent les uns des autres :
+`identity` → `sources` → `destinations` → `etl` → `automation` → `federation` → `partitioning` → `transactions` → `replication`.
+
+**Prérequis.** VirtualBox avec réseau host-only `192.168.56.0/24`, les versions de la section [Stack technique](#-stack-technique), et les ports ouverts entre machines (SQL Server 1433, Oracle 1521, MSDTC, réplication).
+
+> 🔒 Les mots de passe sont remplacés par `<mot_de_passe>` dans tous les scripts. Le projet SSIS (`package1.dtsx`) n'est pas inclus : ses mots de passe sont chiffrés (`EncryptSensitiveWithPassword`).

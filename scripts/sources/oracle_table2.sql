@@ -1,5 +1,5 @@
 -- Execute sur : VM Oracle (PuTTY -> su - oracle -> sqlplus / as sysdba, puis ALTER SESSION SET CONTAINER = FREEPDB1)
--- Etape 8 : utilisateur amine et table Table2
+-- Utilisateur amine et table Table2
 CREATE USER amine IDENTIFIED BY "<mot_de_passe>";
 GRANT CONNECT, RESOURCE TO amine;
 ALTER USER amine QUOTA UNLIMITED ON USERS;

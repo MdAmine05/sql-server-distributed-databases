@@ -1,4 +1,4 @@
--- Etape 11 : taches "Execute SQL" placées AVANT les flux de donnees de package1
+-- Taches "Execute SQL" placées AVANT les flux de donnees de package1
 -- => le package peut etre relance sans creer de doublons.
 
 -- Tache "Vider BD3" (SQL Server du portable)

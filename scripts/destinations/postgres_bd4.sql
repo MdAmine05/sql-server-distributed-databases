@@ -1,5 +1,5 @@
 -- Execute dans : psql (SQL Shell) sur le portable
--- Etape 10 : base bd4 avec une table de destination par table source
+-- Base bd4 avec une table de destination par table source
 CREATE DATABASE bd4;
 \c bd4
 CREATE TABLE table1_sqlserver (id  INT PRIMARY KEY, nom     VARCHAR(20));

@@ -1,5 +1,5 @@
 -- Execute sur : portable HpVictus (SSMS)
--- Etape 10 : base BD3 avec une table de destination par table source
+-- Base BD3 avec une table de destination par table source
 CREATE DATABASE BD3;
 GO
 USE BD3;

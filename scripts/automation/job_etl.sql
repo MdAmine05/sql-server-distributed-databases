@@ -1,5 +1,5 @@
 -- Execute sur : portable (SSMS)
--- Etape 12 : job1 lance package1, envoie un mail a l'operateur AdminDBA
+-- Job1 lance package1, envoie un mail a l'operateur AdminDBA
 USE msdb;
 GO
 EXEC dbo.sp_add_job @job_name = N'job1', @enabled = 1,

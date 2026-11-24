@@ -1,5 +1,5 @@
 -- Execute sur : CLIENT-W10 (SSMS, connecte a SRV-AD, compte BAZZA\amine)
--- Etape 7 : base BD1 et table Table1
+-- Base BD1 et table Table1
 CREATE DATABASE BD1;
 GO
 USE BD1;

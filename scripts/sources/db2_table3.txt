@@ -1,5 +1,5 @@
 Execute dans : fenetre "DB2 CLP" (Db2 Command Window - Administrator) sur le portable
-Etape 9 : base BD2 et table Table3
+Base BD2 et table Table3
 
 db2 create database BD2
 db2 connect to BD2

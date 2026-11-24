@@ -1,5 +1,5 @@
 -- Execute sur : SRV-AD (SSMS)
--- Etape 16 : replication transactionnelle de Table1 (BD1, editeur) vers BD5 (portable, abonne)
+-- Replication transactionnelle de Table1 (BD1, editeur) vers BD5 (portable, abonne)
 
 -- 1) Distributeur (SRV-AD est son propre distributeur)
 USE master;

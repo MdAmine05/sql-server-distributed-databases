@@ -1,5 +1,5 @@
 -- Execute sur : portable (SSMS)
--- Etape 13 : deux serveurs lies, requetes directes et requete combinee
+-- Deux serveurs lies, requetes directes et requete combinee
 USE master;
 GO
 -- 1) Serveur lie vers le SQL Server de Windows Server

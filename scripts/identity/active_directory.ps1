@@ -1,5 +1,5 @@
 # Execute sur : SRV-AD (PowerShell en administrateur)
-# Etape 2 : creer le domaine bazza.local puis l'utilisateur amine
+# Creer le domaine bazza.local puis l'utilisateur amine
 Install-WindowsFeature AD-Domain-Services -IncludeManagementTools
 Install-ADDSForest -DomainName "bazza.local" -DomainNetbiosName "BAZZA"
 

@@ -1,5 +1,5 @@
 -- Execute sur : SRV-AD (SSMS), base BD1
--- Etape 14 : partition 1 (identifiants 1 a 1000)
+-- Partition 1 (identifiants 1 a 1000)
 USE BD1;
 CREATE TABLE dbo.Clients1 (
   IdClient INT          NOT NULL,

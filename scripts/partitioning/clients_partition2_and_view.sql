@@ -1,5 +1,5 @@
 -- Execute sur : portable (SSMS), base BD3
--- Etape 14 : partition 2 (1001 a 2000), vue distribuee et insertion a travers la vue
+-- Partition 2 (1001 a 2000), vue distribuee et insertion a travers la vue
 USE BD3;
 CREATE TABLE dbo.Clients2 (
   IdClient INT          NOT NULL,
